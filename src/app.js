@@ -347,16 +347,16 @@ export function createApp() {
             return c.json({ error: 'inboxId / userId / charId / promptTemplate / aiSettings required' }, 400);
         }
         // M6：输入大小封顶，防 KV 值过大(25MB 限制)写失败/存储 bloat。promptTemplate 含人设+世界书，
-        //   正常几 KB~几十 KB；给 256KB 上限足够，超了拒绝（多半是异常/恶意输入）。
-        if (typeof promptTemplate === 'string' && promptTemplate.length > 256 * 1024) {
-            return c.json({ error: 'promptTemplate too large (>256KB)' }, 413);
+        //   正常几 KB~几十 KB；给 8MiB 上限足够，超了拒绝（多半是异常/恶意输入）。
+        if (typeof promptTemplate === 'string' && promptTemplate.length > 8 * 1024 * 1024) {
+            return c.json({ error: 'promptTemplate too large (>8MiB)' }, 413);
         }
         // D：mcpToolServers/mcpContextServers 也封顶（含 cachedTools 的 inputSchema 可能很大），防 KV bloat。
         for (const [field, val] of [['mcpToolServers', mcpToolServers], ['mcpContextServers', mcpContextServers]]) {
             if (val != null) {
                 if (Array.isArray(val) && val.length > 32) return c.json({ error: `${field} too many (>32)` }, 413);
                 let sz = 0; try { sz = JSON.stringify(val).length; } catch { /* ignore */ }
-                if (sz > 128 * 1024) return c.json({ error: `${field} too large (>128KB)` }, 413);
+                if (sz > 1024 * 1024) return c.json({ error: `${field} too large (>1MiB)` }, 413);
             }
         }
         const { proactive } = await getStores(c.env);
